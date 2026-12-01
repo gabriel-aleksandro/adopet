@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../models/animal.dart';
-import '../utils/app_colors.dart';
 
-/// Cartão de animal usado na grade da Tela Inicial (2 colunas).
+import '../../app_colors.dart';
+import '../../data/models/animal.dart';
+
 class AnimalCard extends StatelessWidget {
   final Animal animal;
   final bool isFavorite;
@@ -34,13 +34,9 @@ class AnimalCard extends StatelessWidget {
           children: [
             Expanded(
               child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Container(
-                    width: double.infinity,
-                    color: AppColors.photoBg,
-                    alignment: Alignment.center,
-                    child: Text(animal.emoji, style: const TextStyle(fontSize: 40)),
-                  ),
+                  _AnimalImage(url: animal.imageUrl),
                   Positioned(
                     top: 6,
                     right: 6,
@@ -66,10 +62,7 @@ class AnimalCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    animal.name,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                  ),
+                  Text(animal.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   const SizedBox(height: 2),
                   Text(
                     '${animal.breed} · ${animal.age}',
@@ -93,6 +86,45 @@ class AnimalCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AnimalImage extends StatelessWidget {
+  final String url;
+  const _AnimalImage({required this.url});
+
+  @override
+  Widget build(BuildContext context) {
+    if (url.isEmpty) {
+      return Container(
+        color: AppColors.photoBg,
+        alignment: Alignment.center,
+        child: const Icon(Icons.pets, size: 32, color: AppColors.primary),
+      );
+    }
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+        return Container(
+          color: AppColors.photoBg,
+          alignment: Alignment.center,
+          child: const SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+          ),
+        );
+      },
+      errorBuilder: (context, error, stackTrace) {
+        return Container(
+          color: AppColors.photoBg,
+          alignment: Alignment.center,
+          child: const Icon(Icons.image_not_supported, color: AppColors.primary),
+        );
+      },
     );
   }
 }

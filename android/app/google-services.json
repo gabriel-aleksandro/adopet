@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "854646829766",
+    "project_id": "adopet-si700",
+    "storage_bucket": "adopet-si700.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:854646829766:android:99712c421172536dc65dc7",
+        "android_client_info": {
+          "package_name": "com.example.adopet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXkQ1MXUPGAf-sedFhNxynlg7PgQp1Bsw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,29 +1,44 @@
 import 'package:flutter/material.dart';
-import '../models/animal.dart';
-import '../utils/app_colors.dart';
-import '../state/auth_state.dart';
-import '../screens/login_screen.dart';
-import '../screens/interest_form_screen.dart';
 
-/// BottomSheet com detalhes do animal, aberto tanto pela Tela Inicial
-/// quanto pela Tela de Listagem ao tocar em um card/linha.
-/// Satisfaz o requisito de "Interação com usuário" via BottomSheet.
+import '../../app_colors.dart';
+import '../../bloc/auth/auth_bloc.dart';
+import '../../bloc/auth/auth_state.dart';
+import '../../bloc/request/request_bloc.dart';
+import '../../data/models/animal.dart';
+import '../../data/providers/request_data_provider.dart';
+import '../screens/interest_form_screen.dart';
+import '../screens/login_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
 class AnimalDetailsSheet extends StatelessWidget {
   final Animal animal;
 
   const AnimalDetailsSheet({super.key, required this.animal});
 
   Future<void> _handleAdoptTap(BuildContext context) async {
-    if (!AuthState.instance.isLoggedIn) {
-      final loggedIn = await Navigator.of(context).push<bool>(
+    final authBloc = context.read<AuthBloc>();
+    final navigator = Navigator.of(context);
+    final requestProvider = context.read<RequestDataProvider>();
+    if (authBloc.state.status != AuthStatus.authenticated) {
+      final loggedIn = await navigator.push<bool>(
         MaterialPageRoute(builder: (_) => const LoginScreen()),
       );
       if (loggedIn != true) return;
     }
-    if (!context.mounted) return;
-    Navigator.of(context).pop(); // fecha o bottom sheet
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => InterestFormScreen(animal: animal)),
+    final user = authBloc.state.user;
+    if (user == null) return;
+    navigator.pop();
+    navigator.push(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider(
+          create: (_) => RequestBloc(
+            dataProvider: requestProvider,
+            scope: RequestScope.mine,
+            ownerId: user.uid,
+          ),
+          child: InterestFormScreen(animal: animal),
+        ),
+      ),
     );
   }
 
@@ -53,28 +68,34 @@ class AnimalDetailsSheet extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: AppColors.photoBg,
-                  borderRadius: BorderRadius.circular(12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: animal.imageUrl.isEmpty
+                      ? Container(color: AppColors.photoBg, child: const Icon(Icons.pets, color: AppColors.primary))
+                      : Image.network(
+                          animal.imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) =>
+                              Container(color: AppColors.photoBg, child: const Icon(Icons.pets, color: AppColors.primary)),
+                        ),
                 ),
-                alignment: Alignment.center,
-                child: Text(animal.emoji, style: const TextStyle(fontSize: 32)),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      animal.name,
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
+                    Text(animal.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                     Text(
                       '${animal.breed} · ${animal.age} · ${animal.city}',
                       style: const TextStyle(color: AppColors.grayText, fontSize: 12),
+                    ),
+                    Text(
+                      'Protetor: ${animal.protetorName}',
+                      style: const TextStyle(color: AppColors.grayText, fontSize: 11),
                     ),
                   ],
                 ),
@@ -85,10 +106,7 @@ class AnimalDetailsSheet extends StatelessWidget {
                   color: AppColors.badgeBg,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(
-                  animal.healthBadge,
-                  style: const TextStyle(fontSize: 11, color: AppColors.badgeText),
-                ),
+                child: Text(animal.healthBadge, style: const TextStyle(fontSize: 11, color: AppColors.badgeText)),
               ),
             ],
           ),

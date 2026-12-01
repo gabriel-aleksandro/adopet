@@ -1,0 +1,56 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isProtetor() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'protetor';
+    }
+
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    match /users/{uid} {
+      allow read, create, update: if signedIn() && request.auth.uid == uid;
+    }
+
+    // The listing is public; only the owning protetor can change an animal.
+    match /animals/{animalId} {
+      allow read: if true;
+      allow create: if signedIn() && isProtetor()
+        && request.resource.data.protetorId == request.auth.uid;
+      allow update: if signedIn() && resource.data.protetorId == request.auth.uid
+        && request.resource.data.protetorId == request.auth.uid;
+      allow delete: if signedIn() && resource.data.protetorId == request.auth.uid;
+    }
+
+    match /adoption_requests/{requestId} {
+      allow read: if signedIn()
+        && (resource.data.userId == request.auth.uid || resource.data.protetorId == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pendente'
+        && get(/databases/$(database)/documents/animals/$(request.resource.data.animalId)).data.protetorId
+             == request.resource.data.protetorId;
+
+      // Adopter edits their own pending request; protetor only decides the status.
+      allow update: if signedIn() && (
+        (resource.data.userId == request.auth.uid
+          && resource.data.status == 'pendente'
+          && changedOnly(['telefone', 'residencia', 'teveOutrosAnimais', 'moradoresConcordam', 'horasDisponiveis', 'motivo']))
+        || (resource.data.protetorId == request.auth.uid
+          && changedOnly(['status'])
+          && request.resource.data.status in ['aceito', 'recusado'])
+      );
+
+      // Protetor deletes come from removing the animal (AnimalDataProvider.delete).
+      allow delete: if signedIn()
+        && (resource.data.userId == request.auth.uid || resource.data.protetorId == request.auth.uid);
+    }
+  }
+}

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Paleta de cores do AdoPet, mesma usada nos wireframes do projeto.
 class AppColors {
   AppColors._();
 
@@ -13,5 +12,4 @@ class AppColors {
   static const Color badgeText = Color(0xFF2E7D32);
   static const Color link = Color(0xFF4C6EF5);
   static const Color grayText = Color(0xFF888888);
-  static const Color lightGrayText = Color(0xFFAAAAAA);
 }
